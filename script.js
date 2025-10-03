@@ -180,7 +180,7 @@ function init() {
 
     // Create renderer
     renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth * 0.7, window.innerHeight * 0.6);
+    updateRendererSize();
     renderer.shadowMap.enabled = true;
     document.getElementById('scene-container').appendChild(renderer.domElement);
 
@@ -189,7 +189,7 @@ function init() {
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
     controls.screenSpacePanning = false;
-    controls.minDistance = 30;
+    controls.minDistance = 10;
     controls.maxDistance = 300;
     controls.maxPolarAngle = Math.PI / 2 - 0.1; // Prevent going under the ship
 
@@ -225,6 +225,11 @@ function init() {
     // Add event listeners for mouse interaction
     window.addEventListener('click', onMouseClick);
     window.addEventListener('mousemove', onMouseMove);
+    
+    // Add touch event listeners for mobile devices
+    window.addEventListener('touchstart', onTouchStart, { passive: false });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: false });
     
     // Add keyboard controls
     window.addEventListener('keydown', onKeyPress);
@@ -672,11 +677,22 @@ function createCargoHolds() {
     });
 }
 
+// Update the renderer size based on container dimensions
+function updateRendererSize() {
+    const container = document.getElementById('scene-container');
+    if (container) {
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        renderer.setSize(width, height);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+    }
+}
+
 // Handle window resize
 function onWindowResize() {
-    camera.aspect = (window.innerWidth * 0.7) / (window.innerHeight * 0.6);
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth * 0.7, window.innerHeight * 0.6);
+    updateRendererSize();
+    controls.update(); // Required after window resize when using damping
 }
 
 // Reset view to default position
@@ -888,6 +904,93 @@ function onMouseMove(event) {
             highlightedObject = object;
         }
     }
+}
+
+// Handle touch start for mobile interaction
+function onTouchStart(event) {
+    event.preventDefault(); // Prevent default behavior to avoid conflicts
+    
+    if (event.touches.length > 0) {
+        // Convert touch coordinates to normalized device coordinates
+        const touch = event.touches[0];
+        mouse.x = (touch.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = - (touch.clientY / window.innerHeight) * 2 + 1;
+        
+        // Update the picking ray with the camera and touch position
+        raycaster.setFromCamera(mouse, camera);
+        
+        // Calculate objects intersecting the picking ray
+        const intersects = raycaster.intersectObjects(ship.children, true);
+        
+        if (intersects.length > 0) {
+            const object = intersects[0].object;
+            
+            // Get ship data to access component details
+            const shipId = shipDropdownElement.value;
+            const shipData = shipsData[shipId];
+            
+            if (object.userData.componentId && shipData && shipData.components[object.userData.componentId]) {
+                const component = shipData.components[object.userData.componentId];
+                
+                // Update component information panel
+                componentNameElement.textContent = component.name || object.userData.name || '-';
+                componentTypeElement.textContent = component.type || object.userData.type || '-';
+                componentStatusElement.textContent = component.status || '-';
+                maintenanceDateElement.textContent = component.maintenance || '-';
+                componentHoursElement.textContent = component.hours ? `${component.hours} hours` : '-';
+                
+                // Format additional details based on component type
+                let detailsText = '';
+                if (component.capacity) {
+                    detailsText += `Capacity: ${component.capacity}`;
+                }
+                if (component.softwareVersion) {
+                    detailsText += detailsText ? `, Software: ${component.softwareVersion}` : `Software: ${component.softwareVersion}`;
+                }
+                if (component.certification) {
+                    detailsText += detailsText ? `, Cert: ${component.certification}` : `Cert: ${component.certification}`;
+                }
+                if (component.currentLevel) {
+                    detailsText += detailsText ? `, Level: ${component.currentLevel}` : `Level: ${component.currentLevel}`;
+                }
+                
+                componentDetailsElement.textContent = detailsText || '-';
+                
+                // Add drill-down functionality - highlight the touched component
+                highlightComponent(object);
+            } else {
+                // Update ship part information
+                componentNameElement.textContent = object.userData.name || '-';
+                componentTypeElement.textContent = object.userData.type || '-';
+                componentStatusElement.textContent = '-';
+                maintenanceDateElement.textContent = '-';
+                componentHoursElement.textContent = '-';
+                componentDetailsElement.textContent = '-';
+            }
+        } else {
+            // Clear information panel if nothing is touched
+            componentNameElement.textContent = '-';
+            componentTypeElement.textContent = '-';
+            componentStatusElement.textContent = '-';
+            maintenanceDateElement.textContent = '-';
+            componentHoursElement.textContent = '-';
+            componentDetailsElement.textContent = '-';
+        }
+    }
+}
+
+// Handle touch move for mobile interaction
+function onTouchMove(event) {
+    event.preventDefault(); // Prevent default behavior to avoid conflicts
+    
+    // This function can handle touch move interactions if needed
+    // Currently, we're primarily using OrbitControls which handles touch for camera movement
+}
+
+// Handle touch end for mobile interaction
+function onTouchEnd(event) {
+    event.preventDefault(); // Prevent default behavior to avoid conflicts
+    // This function can handle touch end interactions if needed
 }
 
 // Handle keyboard presses
