@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shipyards Dashboard - Ship Management System</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Main dashboard container -->
+    <div id="dashboard-container">
+        <!-- Sidebar navigation -->
+        <div id="sidebar">
+            <div id="logo">Shipyards Dashboard</div>
+            <nav>
+                <ul>
+                    <li class="active"><a href="#" id="dashboard-link">Dashboard</a></li>
+                    <li><a href="#" id="ships-link">Ships</a></li>
+                    <li><a href="#" id="maintenance-link">Maintenance</a></li>
+                    <li><a href="#" id="inventory-link">Inventory</a></li>
+                    <li><a href="#" id="staff-link">Staff</a></li>
+                    <li><a href="#" id="reports-link">Reports</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- Main content area -->
+        <div id="main-content">
+            <!-- Dashboard header -->
+            <header>
+                <h1>Ship Management Dashboard</h1>
+                <div class="dashboard-controls">
+                    <div class="status-indicator">
+                        <span class="status-dot operational"></span>
+                        <span>Operational</span>
+                    </div>
+                    <div class="date-display" id="current-date"></div>
+                </div>
+            </header>
+
+            <!-- Dashboard content -->
+            <div id="dashboard-content">
+                <!-- Search and filter bar -->
+                <div id="search-filter-bar">
+                    <div class="search-box">
+                        <input type="text" id="search-input" placeholder="Search ships, components, staff...">
+                        <button id="search-btn">Search</button>
+                    </div>
+                    <div class="filter-options">
+                        <select id="status-filter">
+                            <option value="all">All Statuses</option>
+                            <option value="operational">Operational</option>
+                            <option value="maintenance">Maintenance</option>
+                            <option value="docked">Docked</option>
+                            <option value="issues">Issues</option>
+                        </select>
+                        <select id="type-filter">
+                            <option value="all">All Types</option>
+                            <option value="engine">Engines</option>
+                            <option value="fuel">Fuel Systems</option>
+                            <option value="navigation">Navigation</option>
+                            <option value="safety">Safety Systems</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Ship selector -->
+                <div id="ship-selector">
+                    <label for="ship-dropdown">Select Ship:</label>
+                    <select id="ship-dropdown">
+                        <option value="mv-oceanic">MV Oceanic Explorer</option>
+                        <option value="mv-endeavor">MV Endeavor</option>
+                        <option value="mv-horizon">MV Horizon</option>
+                        <option value="mv-discovery">MV Discovery</option>
+                    </select>
+                    <div class="ship-status-summary">
+                        <div class="status-card">
+                            <div class="status-value" id="fuel-level">85%</div>
+                            <div class="status-label">Fuel Level</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-value" id="engine-status">OK</div>
+                            <div class="status-label">Engine Status</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-value" id="cargo-level">78%</div>
+                            <div class="status-label">Cargo Loading</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-value" id="maintenance-status">Good</div>
+                            <div class="status-label">Maintenance</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3D Visualization panel -->
+                <div id="visualization-panel">
+                    <div id="container">
+                        <div id="info-panel">
+                            <h2>Ship Information</h2>
+                            <div id="ship-details">
+                                <p><strong>Ship Name:</strong> <span id="ship-name">MV Oceanic Explorer</span></p>
+                                <p><strong>Length:</strong> <span id="length">400m</span></p>
+                                <p><strong>Capacity:</strong> <span id="capacity">24,000 TEU</span></p>
+                                <p><strong>Status:</strong> <span id="status">Operational</span></p>
+                            </div>
+                            <div id="component-details">
+                                <h3>Component Information</h3>
+                                <p><strong>Component:</strong> <span id="component-name">-</span></p>
+                                <p><strong>Type:</strong> <span id="component-type">-</span></p>
+                                <p><strong>Status:</strong> <span id="component-status">-</span></p>
+                                <p><strong>Maintenance:</strong> <span id="maintenance-date">-</span></p>
+                                <p><strong>Hours:</strong> <span id="component-hours">-</span></p>
+                                <p><strong>Details:</strong> <span id="component-details-text">-</span></p>
+                            </div>
+                        </div>
+                        <div id="controls">
+                            <button id="reset-view">Reset View</button>
+                            <button id="top-view">Top View</button>
+                            <button id="side-view">Side View</button>
+                            <button id="front-view">Front View</button>
+                            <button id="toggle-holds">Toggle Holds (H)</button>
+                            <button id="reset-camera">Reset Camera</button>
+                        </div>
+                        <div id="scene-container"></div>
+                        <div id="loading">Loading ship model...</div>
+                        <div id="legend">
+                            <h3>Component Types</h3>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #4682B4;"></div>
+                                <span>Engines</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #228B22;"></div>
+                                <span>Fuel Systems</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #00CED1;"></div>
+                                <span>Navigation</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #FF4500;"></div>
+                                <span>Safety Systems</span>
+                            </div>
+                            <h3>Status</h3>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #32CD32;"></div>
+                                <span>Operational</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #FFD700;"></div>
+                                <span>Maintenance</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #FF6347;"></div>
+                                <span>Issues</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts and visualizations -->
+                <div id="charts-container">
+                    <div class="chart-card">
+                        <h3>Fuel Consumption Trend</h3>
+                        <canvas id="fuel-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Maintenance Schedule</h3>
+                        <canvas id="maintenance-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3>Component Status Overview</h3>
+                        <canvas id="status-chart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Scheduling and inventory panels -->
+                <div id="management-panels">
+                    <div class="panel-card">
+                        <h3>Upcoming Maintenance</h3>
+                        <div class="maintenance-list">
+                            <div class="maintenance-item">
+                                <div class="item-info">
+                                    <strong>MV Oceanic Explorer</strong><br>
+                                    Engine System Check<br>
+                                    <span class="date">Oct 15, 2025</span>
+                                </div>
+                                <div class="item-status urgent">Due Soon</div>
+                            </div>
+                            <div class="maintenance-item">
+                                <div class="item-info">
+                                    <strong>MV Horizon</strong><br>
+                                    Hull Inspection<br>
+                                    <span class="date">Oct 20, 2025</span>
+                                </div>
+                                <div class="item-status normal">Scheduled</div>
+                            </div>
+                            <div class="maintenance-item">
+                                <div class="item-info">
+                                    <strong>MV Discovery</strong><br>
+                                    Navigation System Update<br>
+                                    <span class="date">Nov 5, 2025</span>
+                                </div>
+                                <div class="item-status normal">Scheduled</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-card">
+                        <h3>Inventory Status</h3>
+                        <div class="inventory-list">
+                            <div class="inventory-item">
+                                <div class="item-info">
+                                    <strong>Engine Parts</strong><br>
+                                    Quantity: 45
+                                </div>
+                                <div class="item-status adequate">Adequate</div>
+                            </div>
+                            <div class="inventory-item">
+                                <div class="item-info">
+                                    <strong>Safety Equipment</strong><br>
+                                    Quantity: 12
+                                </div>
+                                <div class="item-status low">Low Stock</div>
+                            </div>
+                            <div class="inventory-item">
+                                <div class="item-info">
+                                    <strong>Electronics</strong><br>
+                                    Quantity: 68
+                                </div>
+                                <div class="item-status adequate">Adequate</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="panel-card">
+                        <h3>Staff Assignment</h3>
+                        <div class="staff-list">
+                            <div class="staff-item">
+                                <div class="item-info">
+                                    <strong>MV Oceanic Explorer</strong><br>
+                                    Engineer: John Smith
+                                </div>
+                                <div class="item-status active">Active</div>
+                            </div>
+                            <div class="staff-item">
+                                <div class="item-info">
+                                    <strong>MV Endeavor</strong><br>
+                                    Engineer: Maria Garcia
+                                </div>
+                                <div class="item-status active">Active</div>
+                            </div>
+                            <div class="staff-item">
+                                <div class="item-info">
+                                    <strong>MV Horizon</strong><br>
+                                    Engineer: Robert Chen
+                                </div>
+                                <div class="item-status active">Active</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
