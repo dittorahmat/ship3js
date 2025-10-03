@@ -902,99 +902,72 @@ function onMouseMove(event) {
             // Apply highlight material
             object.material = highlightMaterial;
             highlightedObject = object;
-        }
-    }
-}
-
 // Handle touch start for mobile interaction
 function onTouchStart(event) {
-    event.preventDefault(); // Prevent default behavior to avoid conflicts
+    // Prevent default to prevent scrolling/zooming
+    event.preventDefault();
     
-    if (event.touches.length > 0) {
-        // Convert touch coordinates to normalized device coordinates
-        const touch = event.touches[0];
-        mouse.x = (touch.clientX / window.innerWidth) * 2 - 1;
-        mouse.y = - (touch.clientY / window.innerHeight) * 2 + 1;
-        
-        // Update the picking ray with the camera and touch position
-        raycaster.setFromCamera(mouse, camera);
-        
-        // Calculate objects intersecting the picking ray
-        const intersects = raycaster.intersectObjects(ship.children, true);
-        
-        if (intersects.length > 0) {
-            const object = intersects[0].object;
-            
-            // Get ship data to access component details
-            const shipId = shipDropdownElement.value;
-            const shipData = shipsData[shipId];
-            
-            if (object.userData.componentId && shipData && shipData.components[object.userData.componentId]) {
-                const component = shipData.components[object.userData.componentId];
-                
-                // Update component information panel
-                componentNameElement.textContent = component.name || object.userData.name || '-';
-                componentTypeElement.textContent = component.type || object.userData.type || '-';
-                componentStatusElement.textContent = component.status || '-';
-                maintenanceDateElement.textContent = component.maintenance || '-';
-                componentHoursElement.textContent = component.hours ? `${component.hours} hours` : '-';
-                
-                // Format additional details based on component type
-                let detailsText = '';
-                if (component.capacity) {
-                    detailsText += `Capacity: ${component.capacity}`;
-                }
-                if (component.softwareVersion) {
-                    detailsText += detailsText ? `, Software: ${component.softwareVersion}` : `Software: ${component.softwareVersion}`;
-                }
-                if (component.certification) {
-                    detailsText += detailsText ? `, Cert: ${component.certification}` : `Cert: ${component.certification}`;
-                }
-                if (component.currentLevel) {
-                    detailsText += detailsText ? `, Level: ${component.currentLevel}` : `Level: ${component.currentLevel}`;
-                }
-                
-                componentDetailsElement.textContent = detailsText || '-';
-                
-                // Add drill-down functionality - highlight the touched component
-                highlightComponent(object);
-            } else {
-                // Update ship part information
-                componentNameElement.textContent = object.userData.name || '-';
-                componentTypeElement.textContent = object.userData.type || '-';
-                componentStatusElement.textContent = '-';
-                maintenanceDateElement.textContent = '-';
-                componentHoursElement.textContent = '-';
-                componentDetailsElement.textContent = '-';
-            }
-        } else {
-            // Clear information panel if nothing is touched
-            componentNameElement.textContent = '-';
-            componentTypeElement.textContent = '-';
-            componentStatusElement.textContent = '-';
-            maintenanceDateElement.textContent = '-';
-            componentHoursElement.textContent = '-';
-            componentDetailsElement.textContent = '-';
-        }
+    // If we're on mobile and the menu is open, don't process touch events for the scene
+    if (window.innerWidth <= 1024 && document.body.classList.contains('menu-open')) {
+        return;
     }
+    
+    // Get the first touch
+    const touch = event.touches[0];
+    
+    // Create a new mouse event to simulate a click
+    const mouseEvent = new MouseEvent('mousedown', {
+        view: window,
+        bubbles: true,
+        cancelable: true,
+        screenX: touch.screenX,
+        screenY: touch.screenY,
+        clientX: touch.clientX,
+        clientY: touch.clientY
+    });
+    
+    // Dispatch the event
+    document.dispatchEvent(mouseEvent);
+    
+    // Store touch position for move/end events
+    this.touchStartX = touch.clientX;
+    this.touchStartY = touch.clientY;
+    this.touchStartTime = new Date().getTime();
 }
 
 // Handle touch move for mobile interaction
 function onTouchMove(event) {
-    event.preventDefault(); // Prevent default behavior to avoid conflicts
+    // Prevent default to prevent scrolling/zooming
+    event.preventDefault();
     
-    // This function can handle touch move interactions if needed
-    // Currently, we're primarily using OrbitControls which handles touch for camera movement
+    // If we're on mobile and the menu is open, don't process touch events for the scene
+    if (window.innerWidth <= 1024 && document.body.classList.contains('menu-open')) {
+        return;
+    }
+    
+    // Get the first touch
+    const touch = event.touches[0];
+    
+    // Create a new mouse event to simulate mouse move
+    const mouseEvent = new MouseEvent('mousemove', {
+        view: window,
+        bubbles: true,
+        cancelable: true,
+        screenX: touch.screenX,
+        screenY: touch.screenY,
+        clientX: touch.clientX,
+        clientY: touch.clientY
+    });
+    
+    // Dispatch the event
+    document.dispatchEvent(mouseEvent);
 }
 
 // Handle touch end for mobile interaction
 function onTouchEnd(event) {
-    event.preventDefault(); // Prevent default behavior to avoid conflicts
-    // This function can handle touch end interactions if needed
-}
-
-// Handle keyboard presses
-function onKeyPress(event) {
+    // If we're on mobile and the menu is open, don't process touch events for the scene
+    if (window.innerWidth <= 1024 && document.body.classList.contains('menu-open')) {
+        return;
     switch(event.key) {
         case 'r':
         case 'R':
@@ -1026,5 +999,85 @@ function toggleCargoHolds() {
     });
 }
 
+// Mobile menu functionality
+function initMobileMenu() {
+    const menuToggle = document.getElementById('menuToggle');
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const mainContent = document.getElementById('main-content');
+    
+    function toggleMenu() {
+        sidebar.classList.toggle('active');
+        overlay.classList.toggle('active');
+        document.body.classList.toggle('menu-open');
+    }
+    
+    // Toggle menu when clicking the hamburger button
+    if (menuToggle) {
+        menuToggle.addEventListener('click', function(e) {
+            e.stopPropagation();
+            toggleMenu();
+        });
+    }
+    
+    // Close menu when clicking the overlay
+    if (overlay) {
+        overlay.addEventListener('click', toggleMenu);
+    }
+    
+    // Close menu when clicking on a navigation link
+    const navLinks = document.querySelectorAll('#sidebar nav a');
+    navLinks.forEach(link => {
+        link.addEventListener('click', function() {
+            if (window.innerWidth <= 1024) { // Only close on mobile
+                toggleMenu();
+            }
+        });
+    });
+    
+    // Handle window resize
+    function handleResize() {
+        if (window.innerWidth > 1024) {
+            // On desktop, ensure menu is open and overlay is hidden
+            sidebar.classList.remove('active');
+            overlay.classList.remove('active');
+            document.body.classList.remove('menu-open');
+        }
+    }
+    
+    // Add event listener for window resize
+    window.addEventListener('resize', handleResize);
+    
+    // Initialize the correct state
+    handleResize();
+}
+
 // Initialize the application when the page loads
-window.onload = init;
+window.onload = function() {
+    init();
+    initMobileMenu();
+    
+    // Add touch event listeners for better mobile interaction
+    const sceneContainer = document.getElementById('scene-container');
+    if (sceneContainer) {
+        // Prevent default touch behavior to avoid scrolling/zooming
+        sceneContainer.addEventListener('touchmove', function(e) {
+            if (e.target === sceneContainer) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Add double-tap to reset view
+        let lastTap = 0;
+        sceneContainer.addEventListener('touchend', function(e) {
+            const currentTime = new Date().getTime();
+            const tapLength = currentTime - lastTap;
+            if (tapLength < 300 && tapLength > 0) {
+                // Double tap detected - reset view
+                resetView();
+                e.preventDefault();
+            }
+            lastTap = currentTime;
+        });
+    }
+};
